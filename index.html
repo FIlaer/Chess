@@ -17,7 +17,16 @@
         :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
         :root {
             color-scheme: dark;
+            --bg: #0b0f19;
+            --text: #f1f5f9;
+            --text-muted: rgba(241, 245, 249, 0.62);
+            --text-dim: rgba(241, 245, 249, 0.42);
+            --sq-light: #cbd5e1;
+            --sq-dark: #475569;
+            --coord-light: #334155;
+            --coord-dark: #cbd5e1;
         }
+        html { background-color: var(--bg); }
 
         * {
             box-sizing: border-box;
@@ -27,8 +36,8 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0b0f19 !important;
-            color: #f1f5f9;
+            background-color: var(--bg) !important;
+            color: var(--text);
             margin: 0;
             padding: 0;
             min-height: 100vh;
@@ -77,11 +86,11 @@
         }
 
         .square-light {
-            background-color: #cbd5e1 !important;
+            background-color: var(--sq-light) !important;
         }
 
         .square-dark {
-            background-color: #475569 !important;
+            background-color: var(--sq-dark) !important;
         }
 
         /* Подсветка выбранной клетки и последнего хода */
@@ -147,33 +156,33 @@
             forced-color-adjust: none;
         }
 
-        /* Жёсткая фиксация цветов SVG-фигур против переопределений Google Sites / тёмных тем */
+        /* Цвета SVG-фигур: значения по умолчанию совпадают с прежними, а переменные задаются в «Настройках» */
         .piece-white path,
         .piece-white g {
-            fill: #f8fafc !important;
-            stroke: #0f172a !important;
+            fill: var(--w-fill, #f8fafc) !important;
+            stroke: var(--w-line, #0f172a) !important;
         }
         .piece-white .piece-detail {
             fill: none !important;
-            stroke: #0f172a !important;
+            stroke: var(--w-detail, #0f172a) !important;
         }
         .piece-white .piece-eye {
-            fill: #0f172a !important;
-            stroke: #0f172a !important;
+            fill: var(--w-eye, #0f172a) !important;
+            stroke: var(--w-eye, #0f172a) !important;
         }
 
         .piece-black path,
         .piece-black g {
-            fill: #0f172a !important;
-            stroke: #e2e8f0 !important;
+            fill: var(--b-fill, #0f172a) !important;
+            stroke: var(--b-line, #e2e8f0) !important;
         }
         .piece-black .piece-detail {
             fill: none !important;
-            stroke: #cbd5e1 !important;
+            stroke: var(--b-detail, #cbd5e1) !important;
         }
         .piece-black .piece-eye {
-            fill: #f8fafc !important;
-            stroke: #f8fafc !important;
+            fill: var(--b-eye, #f8fafc) !important;
+            stroke: var(--b-eye, #f8fafc) !important;
         }
 
         .square:hover .piece-svg {
@@ -243,8 +252,8 @@
             pointer-events: none;
         }
 
-        .text-on-light { color: #334155; }
-        .text-on-dark { color: #cbd5e1; }
+        .text-on-light { color: var(--coord-light); }
+        .text-on-dark { color: var(--coord-dark); }
 
         /* Скроллбар для истории ходов */
         .custom-scroll::-webkit-scrollbar {
@@ -260,6 +269,84 @@
     input { user-select: text; -webkit-user-select: text; }
         .board-flipped { rotate: 180deg; }
         .board-flipped .square > * { rotate: 180deg; }
+
+        /* ===== Настройки оформления ===== */
+        input { user-select: text; -webkit-user-select: text; }
+
+        /* Надписи страницы берут выбранный цвет (яркие кнопки-акценты не трогаем) */
+        :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300):not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-rose-"]) {
+            color: var(--text) !important;
+        }
+        .text-slate-400:not([class*="bg-emerald-"]):not([class*="bg-sky-"]):not([class*="bg-rose-"]) {
+            color: var(--text-muted) !important;
+        }
+        .text-slate-500 {
+            color: var(--text-dim) !important;
+        }
+
+        /* Само окно настроек всегда остаётся читаемым, что бы ни выбрал игрок */
+        .st-title { color: #f8fafc; font-weight: 700; font-size: 1rem; }
+        .st-text { color: #e2e8f0; }
+        .st-muted { color: #94a3b8; }
+        .st-x { color: #94a3b8; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+        .st-x:hover { background: #1e293b; color: #f8fafc; }
+
+        .st-preview {
+            border-radius: 12px; padding: 10px; margin-bottom: 12px;
+            background-color: var(--bg); border: 1px solid #334155;
+        }
+        .st-preview-board {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            width: 160px; max-width: 100%; margin: 0 auto 8px;
+            border-radius: 8px; overflow: hidden;
+        }
+        .st-preview-board > div {
+            aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center;
+        }
+        .st-preview-board .piece-svg { width: 82%; height: 82%; }
+        .st-preview-text { text-align: center; font-size: 12px; font-weight: 600; color: var(--text); }
+        .st-preview-text small { display: block; font-weight: 500; color: var(--text-muted); font-size: 11px; }
+
+        .st-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+        .st-chip {
+            display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px;
+            background: #0f172a; border: 1px solid #334155; color: #cbd5e1;
+            font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+        }
+        .st-chip-active { border-color: #38bdf8; background: #0c2434; color: #f8fafc; box-shadow: 0 0 0 1px #38bdf8 inset; }
+        .st-dot { width: 18px; height: 18px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.35); flex-shrink: 0; }
+
+        .st-editor { background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; }
+        .st-swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); flex-shrink: 0; }
+        .st-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .st-ch { width: 14px; font-weight: 700; font-size: 13px; color: #cbd5e1; }
+        .st-num, .st-hex {
+            background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #f8fafc;
+            padding: 5px 6px; font-size: 13px; text-align: center; outline: none;
+        }
+        .st-num { width: 56px; }
+        .st-hex { width: 92px; font-family: ui-monospace, Menlo, Consolas, monospace; text-transform: uppercase; margin-left: auto; }
+        .st-num:focus, .st-hex:focus { border-color: #38bdf8; }
+
+        .rgb-range {
+            -webkit-appearance: none; appearance: none; flex: 1; min-width: 0;
+            height: 12px; border-radius: 9999px; outline: none; border: 1px solid #334155;
+        }
+        .rgb-range::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%;
+            background: #f8fafc; border: 3px solid #0f172a; box-shadow: 0 0 0 1px #94a3b8; cursor: pointer;
+        }
+        .rgb-range::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 50%;
+            background: #f8fafc; border: 3px solid #0f172a; box-shadow: 0 0 0 1px #94a3b8; cursor: pointer;
+        }
+        .st-btn {
+            padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+            background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+        }
+        .st-btn:hover { background: #334155; }
+        .st-btn-main { background: #059669; border-color: #10b981; color: #fff; }
+        .st-btn-main:hover { background: #10b981; }
     </style>
 </head>
 <body class="p-3 sm:p-5">
@@ -296,6 +383,12 @@
             <button id="undoBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-xs font-medium text-slate-200 transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none" title="Отменить ход">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
                 <span>Назад</span>
+            </button>
+
+            <!-- Кнопка настроек оформления -->
+            <button id="settingsBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-xs font-medium text-slate-200 transition-all flex items-center gap-1.5" title="Настройки оформления">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                <span>Настройки</span>
             </button>
 
             <!-- Кнопка новой игры -->
@@ -432,6 +525,36 @@
             <div class="flex gap-2 mt-4 justify-center">
                 <button id="onlineLeaveBtn" class="hidden px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-medium text-white">Выйти из комнаты</button>
                 <button id="onlineCloseBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно настроек оформления -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-3">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-4 shadow-2xl" style="max-height: 92vh; overflow-y: auto;">
+            <div class="flex items-center justify-between mb-1">
+                <h3 class="st-title">Настройки оформления</h3>
+                <button id="settingsCloseX" type="button" class="st-x" aria-label="Закрыть">✕</button>
+            </div>
+            <p class="st-muted text-xs mb-3">Цвета сохраняются только на этом устройстве. Соперник их не видит, и на партию, в том числе по сети, они не влияют.</p>
+
+            <div id="themePreview" class="st-preview"></div>
+
+            <div id="themeChips" class="st-chips"></div>
+
+            <div class="st-editor">
+                <div class="flex items-center gap-2">
+                    <span id="stSwatch" class="st-swatch"></span>
+                    <span id="stLabel" class="st-text text-sm font-semibold"></span>
+                    <input id="stHex" class="st-hex" maxlength="7" placeholder="#RRGGBB" autocomplete="off" spellcheck="false">
+                </div>
+                <div id="themeRows"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mt-3 justify-end">
+                <button id="stResetOne" type="button" class="st-btn">Сбросить цвет</button>
+                <button id="stResetAll" type="button" class="st-btn">Сбросить всё</button>
+                <button id="stDone" type="button" class="st-btn st-btn-main">Готово</button>
             </div>
         </div>
     </div>
@@ -1897,9 +2020,235 @@
             }
         }
 
+        // =========================================================================
+        // ОФОРМЛЕНИЕ (только на этом устройстве, не влияет на партию и не передаётся по сети)
+        // =========================================================================
+        const THEME_KEY = 'pawnChessTheme';
+        const THEME_DEFAULTS = {
+            bg: [11, 15, 25],
+            text: [241, 245, 249],
+            wPiece: [248, 250, 252],
+            bPiece: [15, 23, 42],
+            light: [203, 213, 225],
+            dark: [71, 85, 105]
+        };
+        const THEME_ITEMS = [
+            { key: 'bg', label: 'Фон' },
+            { key: 'text', label: 'Надписи' },
+            { key: 'wPiece', label: 'Белые фигуры' },
+            { key: 'bPiece', label: 'Чёрные фигуры' },
+            { key: 'light', label: 'Белые клетки' },
+            { key: 'dark', label: 'Чёрные клетки' }
+        ];
+        let themeMemory = null;
+
+        const cloneTheme = t => JSON.parse(JSON.stringify(t));
+        const rgbCss = c => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+        const rgbaCss = (c, a) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+        const toHex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('');
+        const isLightColor = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 > 0.55;
+
+        function fromHex(str) {
+            let h = String(str).trim().replace(/^#/, '');
+            if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(ch => ch + ch).join('');
+            if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+            return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+        }
+
+        function sanitizeTheme(raw) {
+            const out = cloneTheme(THEME_DEFAULTS);
+            if (raw && typeof raw === 'object') {
+                for (const key of Object.keys(out)) {
+                    const v = raw[key];
+                    if (Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n))) {
+                        out[key] = v.map(n => Math.max(0, Math.min(255, Math.round(n))));
+                    }
+                }
+            }
+            return out;
+        }
+
+        function loadTheme() {
+            try {
+                const raw = localStorage.getItem(THEME_KEY);
+                if (raw) return sanitizeTheme(JSON.parse(raw));
+            } catch (e) {}
+            return sanitizeTheme(themeMemory);
+        }
+
+        function saveTheme(theme) {
+            themeMemory = cloneTheme(theme);
+            try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (e) {}
+        }
+
+        function applyTheme(theme) {
+            const st = document.documentElement.style;
+            st.setProperty('--bg', rgbCss(theme.bg));
+            st.setProperty('--text', rgbCss(theme.text));
+            st.setProperty('--text-muted', rgbaCss(theme.text, 0.62));
+            st.setProperty('--text-dim', rgbaCss(theme.text, 0.42));
+            st.setProperty('--sq-light', rgbCss(theme.light));
+            st.setProperty('--sq-dark', rgbCss(theme.dark));
+            st.setProperty('--coord-light', isLightColor(theme.light) ? '#334155' : '#cbd5e1');
+            st.setProperty('--coord-dark', isLightColor(theme.dark) ? '#334155' : '#cbd5e1');
+            [['w', theme.wPiece], ['b', theme.bPiece]].forEach(([side, c]) => {
+                const light = isLightColor(c);
+                st.setProperty(`--${side}-fill`, rgbCss(c));
+                st.setProperty(`--${side}-line`, light ? '#0f172a' : '#e2e8f0');
+                st.setProperty(`--${side}-detail`, light ? '#0f172a' : '#cbd5e1');
+                st.setProperty(`--${side}-eye`, light ? '#0f172a' : '#f8fafc');
+            });
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', toHex(theme.bg));
+        }
+
+        function initThemeSettings(theme) {
+            const modal = document.getElementById('settingsModal');
+            const chipsEl = document.getElementById('themeChips');
+            const rowsEl = document.getElementById('themeRows');
+            const swatchEl = document.getElementById('stSwatch');
+            const labelEl = document.getElementById('stLabel');
+            const hexEl = document.getElementById('stHex');
+            const previewEl = document.getElementById('themePreview');
+            const channels = ['R', 'G', 'B'];
+            const ranges = [];
+            const nums = [];
+            let selected = 'bg';
+            let rafPending = false;
+
+            // Мини-предпросмотр: доска, фигуры, фон и надпись
+            const cells = ['wq', null, 'wp', null, null, 'bn', null, 'bk'];
+            let board = '<div class="st-preview-board">';
+            cells.forEach((cell, i) => {
+                const r = Math.floor(i / 4), c = i % 4;
+                const sq = (r + c) % 2 === 0 ? 'square-light' : 'square-dark';
+                board += `<div class="${sq}">${cell ? PIECE_SVGS[cell[0]][cell[1]] : ''}</div>`;
+            });
+            board += '</div><div class="st-preview-text">Пример надписи<small>Второстепенный текст</small></div>';
+            previewEl.innerHTML = board;
+
+            channels.forEach((name, i) => {
+                const row = document.createElement('div');
+                row.className = 'st-row';
+                row.innerHTML = `<span class="st-ch">${name}</span>` +
+                    `<input type="range" min="0" max="255" step="1" class="rgb-range" aria-label="${name}">` +
+                    `<input type="number" min="0" max="255" step="1" inputmode="numeric" class="st-num" aria-label="${name}">`;
+                const range = row.querySelector('input[type=range]');
+                const num = row.querySelector('input[type=number]');
+                ranges.push(range);
+                nums.push(num);
+                rowsEl.appendChild(row);
+
+                range.addEventListener('input', () => setChannel(i, range.value, 'range'));
+                num.addEventListener('input', () => {
+                    if (num.value === '') return;
+                    setChannel(i, num.value, 'num');
+                });
+                num.addEventListener('blur', () => { num.value = theme[selected][i]; });
+            });
+
+            function setChannel(i, value, from) {
+                const v = Math.max(0, Math.min(255, Math.round(Number(value) || 0)));
+                theme[selected][i] = v;
+                if (from !== 'range') ranges[i].value = v;
+                if (from !== 'num') nums[i].value = v;
+                refresh(false);
+            }
+
+            function renderChips() {
+                chipsEl.innerHTML = '';
+                THEME_ITEMS.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'st-chip' + (item.key === selected ? ' st-chip-active' : '');
+                    btn.innerHTML = `<span class="st-dot" style="background:${rgbCss(theme[item.key])}"></span><span>${item.label}</span>`;
+                    btn.addEventListener('click', () => {
+                        selected = item.key;
+                        renderChips();
+                        syncEditor();
+                    });
+                    chipsEl.appendChild(btn);
+                });
+            }
+
+            function syncEditor() {
+                const c = theme[selected];
+                const item = THEME_ITEMS.find(it => it.key === selected);
+                labelEl.textContent = item.label;
+                swatchEl.style.background = rgbCss(c);
+                if (document.activeElement !== hexEl) hexEl.value = toHex(c);
+                ranges.forEach((range, i) => {
+                    const lo = c.slice(), hi = c.slice();
+                    lo[i] = 0; hi[i] = 255;
+                    range.style.background = `linear-gradient(to right, ${rgbCss(lo)}, ${rgbCss(hi)})`;
+                    if (document.activeElement !== range) range.value = c[i];
+                    if (document.activeElement !== nums[i]) nums[i].value = c[i];
+                });
+            }
+
+            // Применяем цвета и сохраняем не чаще одного раза за кадр
+            function refresh(immediate) {
+                const run = () => {
+                    rafPending = false;
+                    applyTheme(theme);
+                    saveTheme(theme);
+                    renderChips();
+                    syncEditor();
+                };
+                if (immediate) { run(); return; }
+                swatchEl.style.background = rgbCss(theme[selected]);
+                if (!rafPending) {
+                    rafPending = true;
+                    requestAnimationFrame(run);
+                }
+            }
+
+            hexEl.addEventListener('input', () => {
+                const c = fromHex(hexEl.value);
+                if (!c) return;
+                theme[selected] = c;
+                refresh(false);
+            });
+            hexEl.addEventListener('blur', () => { hexEl.value = toHex(theme[selected]); });
+
+            document.getElementById('stResetOne').addEventListener('click', () => {
+                theme[selected] = THEME_DEFAULTS[selected].slice();
+                hexEl.blur();
+                refresh(true);
+            });
+            document.getElementById('stResetAll').addEventListener('click', () => {
+                Object.assign(theme, cloneTheme(THEME_DEFAULTS));
+                hexEl.blur();
+                refresh(true);
+            });
+
+            const open = () => {
+                renderChips();
+                syncEditor();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('settingsBtn').addEventListener('click', open);
+            document.getElementById('settingsCloseX').addEventListener('click', close);
+            document.getElementById('stDone').addEventListener('click', close);
+            modal.addEventListener('click', e => { if (e.target === modal) close(); });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+            });
+        }
+
+        // Применяем сохранённое оформление сразу, чтобы не было «мигания» цветов
+        const activeTheme = loadTheme();
+        applyTheme(activeTheme);
+
         // Запуск игры после загрузки DOM
         window.addEventListener('DOMContentLoaded', () => {
             new PawnDropChess();
+            initThemeSettings(activeTheme);
             if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
                 navigator.serviceWorker.register('/sw.js').catch(() => {});
             }
