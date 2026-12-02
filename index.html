@@ -859,7 +859,7 @@
                 }
 
                 this.animatePieceTransitions(animations, () => {
-                    const notation = this.applyMoveToState(this.state, move);
+                    const notation = this.applyMoveToState(this.state, move, true);
                     this.recordAndAdvanceTurn(notation);
                 });
             }
@@ -870,7 +870,7 @@
             executeDrop(pieceType, r, c) {
                 this.saveSnapshot();
                 const color = this.state.turn;
-                const notation = this.applyDropToState(this.state, color, pieceType, r, c);
+                const notation = this.applyDropToState(this.state, color, pieceType, r, c, true);
                 this.recordAndAdvanceTurn(notation);
             }
 
@@ -942,7 +942,7 @@
             /**
              * Применяет обычный ход к состоянию и возвращает шахматную нотацию
              */
-            applyMoveToState(state, move) {
+            applyMoveToState(state, move, withNotation = false) {
                 const { from, to, piece, captured, isEnPassant, isCastling, promotion } = move;
                 const board = state.board;
                 const color = piece.color;
@@ -1001,14 +1001,14 @@
                 state.lastMove = { from, to, isDrop: false };
                 state.turn = enemy;
 
-                // Формирование нотации хода
-                return this.formatMoveNotation(state, move, earnedPoints);
+                // Нотацию считаем только для реально сыгранного хода (иначе бесконечная рекурсия проверки на мат)
+                return withNotation ? this.formatMoveNotation(state, move, earnedPoints) : '';
             }
 
             /**
              * Применяет покупку и установку фигуры из мини-магазина к состоянию
              */
-            applyDropToState(state, color, pieceType, r, c) {
+            applyDropToState(state, color, pieceType, r, c, withNotation = false) {
                 const enemy = color === 'w' ? 'b' : 'w';
                 const cost = PIECE_COSTS[pieceType];
                 state.points[color] -= cost;
@@ -1017,6 +1017,7 @@
                 state.lastMove = { from: null, to: { r, c }, isDrop: true };
                 state.turn = enemy;
 
+                if (!withNotation) return '';
                 const pieceCharMap = { p: 'P', n: 'N', b: 'B', r: 'R', q: 'Q' };
                 const sqName = this.coordToAlgebraic(r, c);
                 const checkSuffix = this.getCheckSuffix(state, enemy);
