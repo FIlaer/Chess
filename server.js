@@ -74,10 +74,10 @@ wss.on('connection', ws => {
 
     if (msg.type === 'create') {
       const code = newCode();
-      const room = { tokens: { w: newToken(), b: null }, sockets: { w: null, b: null }, state: null, touched: Date.now() };
+      const room = { tokens: { w: newToken(), b: null }, sockets: { w: null, b: null }, state: null, chat: [], touched: Date.now() };
       rooms.set(code, room);
       attach(ws, room, code, 'w');
-      return send(ws, { type: 'joined', room: code, token: room.tokens.w, color: 'w', opponent: false, state: null });
+      return send(ws, { type: 'joined', room: code, token: room.tokens.w, color: 'w', opponent: false, state: null, chat: [] });
     }
 
     if (msg.type === 'join') {
@@ -88,7 +88,7 @@ wss.on('connection', ws => {
       room.tokens.b = newToken();
       room.touched = Date.now();
       attach(ws, room, code, 'b');
-      send(ws, { type: 'joined', room: code, token: room.tokens.b, color: 'b', opponent: isOpen(room.sockets.w), state: room.state });
+      send(ws, { type: 'joined', room: code, token: room.tokens.b, color: 'b', opponent: isOpen(room.sockets.w), state: room.state, chat: room.chat });
       return send(room.sockets.w, { type: 'opponent', connected: true });
     }
 
@@ -99,7 +99,7 @@ wss.on('connection', ws => {
       if (!room || !color) return send(ws, { type: 'error', fatal: true, message: 'Комната больше не существует.' });
       room.touched = Date.now();
       attach(ws, room, code, color);
-      send(ws, { type: 'joined', room: code, token: msg.token, color, opponent: isOpen(room.sockets[other(color)]), state: room.state });
+      send(ws, { type: 'joined', room: code, token: msg.token, color, opponent: isOpen(room.sockets[other(color)]), state: room.state, chat: room.chat });
       return send(room.sockets[other(color)], { type: 'opponent', connected: true });
     }
 
@@ -117,6 +117,21 @@ wss.on('connection', ws => {
       }
       room.state = st;
       return send(room.sockets[other(ws.color)], { type: 'state', state: st });
+    }
+
+    if (msg.type === 'chat') {
+      const text = String(msg.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!text) return;
+      const now = Date.now();
+      ws.chatTimes = (ws.chatTimes || []).filter(t => now - t < 5000);
+      if (ws.chatTimes.length >= 5) return send(ws, { type: 'chat_limit' }); // не больше 5 сообщений за 5 секунд
+      ws.chatTimes.push(now);
+      const entry = { from: ws.color, text, ts: now };
+      room.chat.push(entry);
+      if (room.chat.length > 50) room.chat.shift();
+      send(room.sockets.w, { type: 'chat', ...entry });
+      send(room.sockets.b, { type: 'chat', ...entry });
+      return;
     }
 
     if (msg.type === 'reset') {

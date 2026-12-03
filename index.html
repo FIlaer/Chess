@@ -57,6 +57,8 @@
             margin: 0 auto;
         }
 
+        .board-wrapper { position: relative; }
+
         .player-bar-wrapper {
             width: min(88vw, 54vh, 480px);
             margin: 0 auto;
@@ -347,6 +349,44 @@
         .st-btn:hover { background: #334155; }
         .st-btn-main { background: #059669; border-color: #10b981; color: #fff; }
         .st-btn-main:hover { background: #10b981; }
+
+        /* ===== Чат ===== */
+        .chat-bubbles {
+            position: absolute; left: 0; right: 0; z-index: 30;
+            display: flex; align-items: center; gap: 6px; padding: 0 8px;
+            pointer-events: none;
+        }
+        .chat-bubbles-top { top: 8px; flex-direction: column; }
+        .chat-bubbles-bottom { bottom: 8px; flex-direction: column-reverse; }
+        .chat-bubble {
+            display: flex; align-items: center; gap: 8px; max-width: 92%;
+            padding: 7px 12px 7px 8px; border-radius: 16px;
+            background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+            animation: chatBubbleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .chat-bubble-mine { border-color: rgba(56, 189, 248, 0.8); background: rgba(8, 47, 73, 0.95); }
+        .chat-bubble-out { animation: chatBubbleOut 0.4s ease forwards; }
+        .chat-bubble-ico {
+            width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: #f8fafc; color: #0f172a; border: 2px solid #94a3b8;
+        }
+        .chat-bubble-ico.side-b { background: #0f172a; color: #f8fafc; border-color: #e2e8f0; }
+        .chat-bubble-name { font-size: 10px; font-weight: 700; color: #94a3b8; line-height: 1.1; }
+        .chat-bubble-text {
+            font-size: 13px; font-weight: 600; line-height: 1.25; word-break: break-word;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        @keyframes chatBubbleIn {
+            from { opacity: 0; transform: translateY(-8px) scale(0.92); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes chatBubbleOut {
+            from { opacity: 1; transform: translateY(0) scale(1); }
+            to { opacity: 0; transform: translateY(-6px) scale(0.96); }
+        }
     </style>
 </head>
 <body class="p-3 sm:p-5">
@@ -427,6 +467,8 @@
             <!-- Шахматная доска 8x8 -->
             <div class="board-wrapper">
                 <div id="chessBoard" class="chess-board"></div>
+                <div id="bubblesTop" class="chat-bubbles chat-bubbles-top"></div>
+                <div id="bubblesBottom" class="chat-bubbles chat-bubbles-bottom"></div>
             </div>
 
             <!-- Панель резерва БЕЛЫХ (снизу) -->
@@ -444,6 +486,20 @@
                     </div>
                     <div id="whiteShopButtons" class="flex items-center gap-1"></div>
                 </div>
+            </div>
+                    <!-- Чат (виден только в игре по сети) -->
+            <div id="chatCard" class="player-bar-wrapper hidden flex-col gap-2 bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-slate-200">Чат с соперником</span>
+                    <span class="text-slate-500">сообщение появится и на доске</span>
+                </div>
+                <div id="chatLog" class="custom-scroll overflow-y-auto space-y-1.5 text-xs pr-1" style="height: 7rem;">
+                    <div class="text-slate-500 italic text-center py-4">Сообщений пока нет</div>
+                </div>
+                <form id="chatForm" class="flex gap-2" autocomplete="off">
+                    <input id="chatInput" maxlength="200" placeholder="Напишите сообщение…" autocomplete="off" enterkeyhint="send" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-base text-white outline-none focus:border-sky-500">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-xs font-semibold text-white transition-all">Отправить</button>
+                </form>
             </div>
         </section>
 
@@ -668,6 +724,12 @@
                 this.gameOverIcon = document.getElementById('gameOverIcon');
 
                 this.modeOnlineBtn = document.getElementById('modeOnlineBtn');
+                this.chatCard = document.getElementById('chatCard');
+                this.chatLog = document.getElementById('chatLog');
+                this.chatForm = document.getElementById('chatForm');
+                this.chatInput = document.getElementById('chatInput');
+                this.bubblesTop = document.getElementById('bubblesTop');
+                this.bubblesBottom = document.getElementById('bubblesBottom');
                 this.onlineModal = document.getElementById('onlineModal');
                 this.onlineMsg = document.getElementById('onlineMsg');
                 this.onlineCreated = document.getElementById('onlineCreated');
@@ -716,6 +778,7 @@
 
                 this.undoBtn.addEventListener('click', () => this.undoMove());
 
+                this.chatForm.addEventListener('submit', e => { e.preventDefault(); this.sendChat(); });
                 document.getElementById('onlineCreateBtn').addEventListener('click', () => this.createRoom());
                 document.getElementById('onlineJoinBtn').addEventListener('click', () => this.joinRoom(this.onlineCodeInput.value));
                 this.onlineCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') this.joinRoom(this.onlineCodeInput.value); });
@@ -1304,7 +1367,11 @@
             }
 
             wsSend(obj) {
-                if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(obj));
+                if (this.ws && this.ws.readyState === 1) {
+                    this.ws.send(JSON.stringify(obj));
+                    return true;
+                }
+                return false;
             }
 
             connect(onOpen) {
@@ -1378,6 +1445,7 @@
                         this.updateUI();
                     }
                     this.updateOnlineBar();
+                    this.renderChatHistory(msg.chat || []);
                     if (msg.color === 'w' && !msg.opponent) {
                         this.openOnlineModal();
                         this.setOnlineMsg('Комната создана. Отправьте ссылку или код сопернику.');
@@ -1399,6 +1467,10 @@
                     this.gameOverModal.classList.remove('flex');
                     this.updateUI();
                     this.checkGameStatus();
+                } else if (msg.type === 'chat') {
+                    this.addChatMessage(msg, false);
+                } else if (msg.type === 'chat_limit') {
+                    this.addChatSystem('Слишком часто. Подождите пару секунд.');
                 } else if (msg.type === 'reset') {
                     this.resetGame();
                 } else if (msg.type === 'error') {
@@ -1435,9 +1507,12 @@
                 this.online = null;
                 try { localStorage.removeItem('pawnChessOnline'); } catch {}
                 this.onlineBar.classList.add('hidden');
+                this.clearChat();
+                this.updateChatVisibility();
             }
 
             updateOnlineBar(info) {
+                this.updateChatVisibility();
                 if (!this.online) { this.onlineBar.classList.add('hidden'); return; }
                 this.onlineBar.classList.remove('hidden');
                 this.onlineBarRoom.textContent = this.online.room;
@@ -1472,6 +1547,110 @@
                     this.online = { room: saved.room, token: saved.token, color: 'w', opponent: false };
                     this.reconnect();
                 }
+            }
+
+            // =========================================================================
+            // ЧАТ
+            // =========================================================================
+
+            updateChatVisibility() {
+                const show = !!this.online;
+                this.chatCard.classList.toggle('hidden', !show);
+                this.chatCard.classList.toggle('flex', show);
+            }
+
+            sendChat() {
+                const text = this.chatInput.value.trim();
+                if (!text || !this.online) return;
+                if (!this.wsSend({ type: 'chat', text })) {
+                    this.addChatSystem('Нет соединения, подождите переподключения…');
+                    return;
+                }
+                this.chatInput.value = '';
+                this.chatInput.focus();
+            }
+
+            clearChat() {
+                this.chatLog.innerHTML = '<div class="text-slate-500 italic text-center py-4">Сообщений пока нет</div>';
+                this.bubblesTop.innerHTML = '';
+                this.bubblesBottom.innerHTML = '';
+            }
+
+            renderChatHistory(list) {
+                this.clearChat();
+                if (!list.length) return;
+                this.chatLog.innerHTML = '';
+                list.forEach(m => this.addChatMessage(m, true));
+            }
+
+            addChatSystem(text) {
+                const empty = this.chatLog.querySelector('.italic');
+                if (empty) empty.remove();
+                const el = document.createElement('div');
+                el.className = 'text-center text-slate-500 italic';
+                el.textContent = text;
+                this.chatLog.appendChild(el);
+                this.chatLog.scrollTop = this.chatLog.scrollHeight;
+            }
+
+            // silent = true — только в историю чата, без всплывающей иконки на доске
+            addChatMessage(msg, silent) {
+                if (!this.online || typeof msg.text !== 'string') return;
+                const mine = msg.from === this.online.color;
+                const sideName = msg.from === 'w' ? 'белые' : 'чёрные';
+                const who = mine ? `Вы (${sideName})` : `Соперник (${sideName})`;
+
+                const empty = this.chatLog.querySelector('.italic');
+                if (empty) empty.remove();
+
+                const row = document.createElement('div');
+                row.className = 'flex ' + (mine ? 'justify-end' : 'justify-start');
+                const box = document.createElement('div');
+                box.className = 'max-w-[85%] px-2.5 py-1.5 rounded-xl ' + (mine ? 'bg-sky-600/80 text-white' : 'bg-slate-800 text-slate-200');
+                const name = document.createElement('div');
+                name.className = 'text-[10px] opacity-70';
+                name.textContent = who;
+                const body = document.createElement('div');
+                body.style.wordBreak = 'break-word';
+                body.textContent = msg.text;
+                box.appendChild(name);
+                box.appendChild(body);
+                row.appendChild(box);
+                this.chatLog.appendChild(row);
+                while (this.chatLog.children.length > 60) this.chatLog.removeChild(this.chatLog.firstChild);
+                this.chatLog.scrollTop = this.chatLog.scrollHeight;
+
+                if (!silent) this.showChatBubble(msg, mine, who);
+            }
+
+            // Иконка с текстом на доске: сообщения соперника сверху, свои — снизу, исчезает через 3 секунды
+            showChatBubble(msg, mine, who) {
+                const holder = mine ? this.bubblesBottom : this.bubblesTop;
+                const bubble = document.createElement('div');
+                bubble.className = 'chat-bubble' + (mine ? ' chat-bubble-mine' : '');
+
+                const ico = document.createElement('div');
+                ico.className = 'chat-bubble-ico ' + (msg.from === 'w' ? 'side-w' : 'side-b');
+                ico.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+
+                const wrap = document.createElement('div');
+                wrap.style.minWidth = '0';
+                const nameEl = document.createElement('div');
+                nameEl.className = 'chat-bubble-name';
+                nameEl.textContent = who;
+                const textEl = document.createElement('div');
+                textEl.className = 'chat-bubble-text';
+                textEl.textContent = msg.text;
+                wrap.appendChild(nameEl);
+                wrap.appendChild(textEl);
+
+                bubble.appendChild(ico);
+                bubble.appendChild(wrap);
+                holder.appendChild(bubble);
+                while (holder.children.length > 3) holder.removeChild(holder.firstChild);
+
+                setTimeout(() => bubble.classList.add('chat-bubble-out'), 2600);
+                setTimeout(() => bubble.remove(), 3000);
             }
 
             showGameOverModal(icon, title, desc) {
